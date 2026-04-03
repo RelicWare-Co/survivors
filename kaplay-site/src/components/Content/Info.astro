@@ -1,0 +1,26 @@
+---
+import { assets } from "@kaplayjs/crew";
+import { marked } from "marked";
+
+type Props = {
+    crew: keyof typeof assets;
+    title: string;
+};
+
+const { crew = "burpman", title = "Level Up!" } = Astro.props;
+---
+
+<aside class="mb-4 mt-4 rounded-l-md rounded-r-box border-l-8 border-primary bg-base-200 px-4 py-2 text-base">
+    <div class="not-prose flex items-center gap-3 text-xl font-bold my-2.5">
+        {assets[crew].kind == "Sprite" && <img src={assets[crew].outlined} class="h-8" />}
+        <h3 set:html={marked.parse(title)} />
+    </div>
+
+    {
+        Astro.slots.has("default") && (
+            <div class="-mt-0.5 empty:mt-0 [&_p]:my-3">
+                <slot class="prose" />
+            </div>
+        )
+    }
+</aside>

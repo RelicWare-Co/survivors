@@ -1,0 +1,76 @@
+.pagefind-ui {
+    /* Pagefind UI styles (ignore) */
+    --pagefind-ui-scale: inherit;
+    --pagefind-ui-primary: inherit;
+    --pagefind-ui-text: inherit;
+    --pagefind-ui-border: inherit;
+    --pagefind-ui-border-width: inherit;
+    --pagefind-ui-border-radius: inherit;
+    --pagefind-ui-font: inherit;
+    --pagefind-ui-background: inherit;
+    width: 100%;
+    height: 100%;
+}
+
+.pagefind-ui__search-input {
+    @apply input input-bordered w-full p-4 !pr-20 bg-base-50;
+}
+
+.pagefind-ui__form {
+    @apply relative form-control h-full gap-2;
+}
+
+.pagefind-ui__search-clear {
+    @apply btn btn-xs absolute right-2 top-2 h-8 min-h-8 rounded-md
+        transition-[visibility,transform,opacity];
+
+    &.pagefind-ui__suppressed {
+        @apply invisible opacity-0 scale-90;
+    }
+}
+
+.pagefind-ui__drawer {
+    @apply flex-1 -m-1 p-1 overflow-y-auto focus:outline-none
+        focus-visible:ring-2 ring-base-content/10 rounded-xl;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, currentColor 35%, transparent)
+        transparent;
+}
+
+.pagefind-ui__results-area {
+    @apply space-y-4 pt-2;
+}
+
+.pagefind-ui__message {
+    @apply px-2 text-sm font-semibold;
+}
+
+.pagefind-ui__results {
+    @apply form-control gap-1;
+}
+
+.pagefind-ui__result {
+    @apply rounded-xl bg-base-200 py-2.5 px-3.5;
+}
+
+.pagefind-ui__result-title {
+    @apply link text-lg font-semibold text-white underline
+        decoration-base-content/15 underline-offset-2 rounded-md
+        hover:text-primary transition-colors;
+}
+
+.pagefind-ui__result-link {
+    @apply link rounded-md;
+}
+
+.pagefind-ui__result-nested .pagefind-ui__result-title {
+    @apply text-base font-normal text-primary;
+}
+
+mark {
+    @apply bg-primary text-black rounded-md px-1 box-decoration-clone;
+}
+
+.pagefind-ui__button {
+    @apply btn btn-ghost bg-base-content/10;
+}

@@ -1,0 +1,42 @@
+---
+import Prose from "@/components/Content/Prose.astro";
+import SidebarPage from "@/layouts/SidebarPage.astro";
+import { getCollection } from "astro:content";
+
+export async function getStaticPaths() {
+    const entries = await getCollection("books");
+
+    return entries.map((entry) => ({
+        params: {
+            slug: entry.slug.split("/")[2],
+            book: entry.slug.split("/")[1],
+        },
+        props: { entry },
+    }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await entry.render();
+---
+
+<SidebarPage
+    meta={{
+        title: "KAPLAY Book, " + entry.data.title,
+        description: entry.data.description,
+        keywords: "kaplayjs, guides, documentation",
+    }}
+    sidebarMode="books"
+    headings={headings}
+>
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/katex@0.15.2/dist/katex.min.css"
+        integrity="sha384-MlJdn/WNKDGXveldHDdyRP1R4CTHr3FeuDNfhsLPYrq2t0UBkUdK2jyTnXPEK1NQ"
+        crossorigin="anonymous"
+        slot="head"
+    />
+
+    <Prose>
+        <Content />
+    </Prose>
+</SidebarPage>

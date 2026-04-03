@@ -1,0 +1,42 @@
+---
+import JSDocDescription from "./JSDocDescription.astro";
+import JSDocTag from "./JSDocTag.astro";
+
+export interface Props {
+    data?: any;
+}
+
+const { data = {} } = Astro.props;
+const jsDoc = data.jsDoc || {};
+const tags = Object.entries(jsDoc.tags || {}).map(([tag, items]) => ({
+    tag,
+    items: items as any[],
+}));
+const fParams = data.parameters || [];
+const paramTag = tags.find((tag) => tag.tag === "param");
+const otherTags = tags.filter((tag) => tag.tag !== "param");
+---
+
+{
+    typeof jsDoc.doc === "object" ? (
+        <JSDocDescription data={data} />
+    ) : (
+        jsDoc.doc && (
+            <p
+                class="pt-1 pb-2"
+                data-jsdoc-description
+                set:html={jsDoc.doc.replace(/`([^\`]*)`/g, `<code class="font-code px-1.5 py-0.5 bg-neutral/40 rounded-lg box-decoration-clone">$1</code>`)}
+            />
+        )
+    )
+}
+
+{
+    (paramTag || otherTags.length > 0) && (
+        <div class="mb-1 last:mb-0">
+            {paramTag && paramTag.items.map((item, i) => <JSDocTag tag="param" items={[item]} paramName={fParams[i]?.name} />)}
+
+            {otherTags && otherTags.map(({ items, tag }) => <JSDocTag tag={tag} items={items} />)}
+        </div>
+    )
+}

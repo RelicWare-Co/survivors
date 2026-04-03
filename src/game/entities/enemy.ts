@@ -57,7 +57,7 @@ export function spawnEnemy(k: GameCtx, run: RunState, typeId: string, pos: Vec2)
     }
 
     const baseColor = k.rgb(definition.color);
-    const flashColor = k.rgb("#ffffff");
+    const flashColor = k.rgb(COLORS.playerCore);
     const rotationOffset = definition.kind === "diamond" ? 45 : 0;
     const preferredRange = definition.preferredRange;
     const fireRate = definition.fireRate;
@@ -111,12 +111,12 @@ export function spawnEnemy(k: GameCtx, run: RunState, typeId: string, pos: Vec2)
 
     const enemy = run.world.add(enemyComponents) as EnemyObj;
 
-    if (typeId === "gunner" || typeId === "elite") {
+    if (typeId === "gunner" || typeId === "elite" || typeId === "sniper") {
         enemy.add([
             k.pos(20, 0),
             k.anchor("center"),
-            k.rect(typeId === "elite" ? 24 : 18, 6, { radius: 3 }),
-            k.color(k.rgb("#fff2f6")),
+            k.rect(typeId === "elite" ? 24 : typeId === "sniper" ? 14 : 18, 6, { radius: 3 }),
+            k.color(k.rgb(COLORS.enemyBullet)),
             k.outline(2, k.rgb(definition.outline)),
         ]);
     }
@@ -126,6 +126,24 @@ export function spawnEnemy(k: GameCtx, run: RunState, typeId: string, pos: Vec2)
             k.pos(0, 0),
             k.anchor("center"),
             k.circle(8),
+            k.color(k.rgb(COLORS.playerCore)),
+        ]);
+    }
+
+    if (typeId === "tank") {
+        enemy.add([
+            k.pos(0, 0),
+            k.anchor("center"),
+            k.rect(definition.size! - 12, definition.size! - 12, { radius: 4 }),
+            k.color(k.rgb(definition.outline).darken(80)),
+        ]);
+    }
+
+    if (typeId === "splitter" || typeId === "splitterMini") {
+        enemy.add([
+            k.pos(0, 0),
+            k.anchor("center"),
+            k.circle(typeId === "splitter" ? 8 : 5),
             k.color(k.rgb(COLORS.playerCore)),
         ]);
     }
@@ -140,23 +158,26 @@ export function spawnEnemy(k: GameCtx, run: RunState, typeId: string, pos: Vec2)
         const direction = distance > 0 ? toPlayer.unit() : k.vec2(1, 0);
         let desiredMove = direction;
 
-        if (typeId === "gunner" || typeId === "elite") {
-            if (distance > preferredRange! + 40) {
+        if (typeId === "gunner" || typeId === "elite" || typeId === "sniper") {
+            const rangeBuffer = typeId === "sniper" ? 60 : 40;
+            const strafeSpeed = typeId === "sniper" ? 0.6 : 1;
+
+            if (distance > preferredRange! + rangeBuffer) {
                 desiredMove = direction;
-            } else if (distance < preferredRange! - 50) {
+            } else if (distance < preferredRange! - (typeId === "sniper" ? 80 : 50)) {
                 desiredMove = direction.scale(-0.8);
             } else {
-                desiredMove = k.vec2(-direction.y, direction.x).scale(enemy.strafeDir);
+                desiredMove = k.vec2(-direction.y, direction.x).scale(enemy.strafeDir * strafeSpeed);
             }
 
             enemy.strafeTimer -= k.dt();
             if (enemy.strafeTimer <= 0) {
                 enemy.strafeDir *= -1;
-                enemy.strafeTimer = k.rand(0.7, 1.5);
+                enemy.strafeTimer = k.rand(typeId === "sniper" ? 1.2 : 0.7, typeId === "sniper" ? 2.0 : 1.5);
             }
 
             enemy.fireCooldown -= k.dt();
-            if (enemy.fireCooldown <= 0 && distance < preferredRange! + 180) {
+            if (enemy.fireCooldown <= 0 && distance < preferredRange! + (typeId === "sniper" ? 240 : 180)) {
                 enemy.fireCooldown = 1 / fireRate!;
 
                 const shotDir = direction;
@@ -168,20 +189,24 @@ export function spawnEnemy(k: GameCtx, run: RunState, typeId: string, pos: Vec2)
                     {
                         speed: bulletSpeed!,
                         damage: bulletDamage!,
-                        width: typeId === "elite" ? 12 : 10,
-                        height: typeId === "elite" ? 12 : 10,
+                        width: typeId === "elite" ? 12 : typeId === "sniper" ? 8 : 10,
+                        height: typeId === "elite" ? 12 : typeId === "sniper" ? 8 : 10,
                     },
                 );
 
                 spawnBurst(k, run, enemy.pos.add(shotDir.scale(16)), {
                     color: definition.outline,
-                    count: 4,
-                    radius: 2,
+                    count: typeId === "sniper" ? 3 : 4,
+                    radius: typeId === "sniper" ? 3 : 2,
                     speedMin: 40,
-                    speedMax: 90,
+                    speedMax: typeId === "sniper" ? 70 : 90,
                     lifetime: 0.12,
                 });
             }
+        }
+
+        if (typeId === "splitter" && distance > 120) {
+            desiredMove = direction.scale(1.1);
         }
 
         enemy.move(desiredMove.scale(definition.speed).add(enemy.pushVelocity));
@@ -221,6 +246,23 @@ export function spawnEnemy(k: GameCtx, run: RunState, typeId: string, pos: Vec2)
 
         if (definition.elite) {
             run.banner?.("ELITE DOWN", 1.4, COLORS.cacheAccent);
+        }
+
+        if (definition.splitsOnDeath) {
+            const angleStep = (Math.PI * 2) / 3;
+            for (let i = 0; i < 3; i++) {
+                const angle = i * angleStep;
+                const offset = k.vec2(Math.cos(angle), Math.sin(angle)).scale(20);
+                spawnEnemy(k, run, "splitterMini", enemy.pos.add(offset));
+            }
+            spawnBurst(k, run, enemy.pos, {
+                color: definition.outline,
+                count: 8,
+                radius: 3,
+                speedMin: 60,
+                speedMax: 140,
+                lifetime: 0.25,
+            });
         }
 
         enemy.destroy();

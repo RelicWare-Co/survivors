@@ -29,6 +29,10 @@ export interface BlasterWeapon {
     pierce: number;
     knockback: number;
     range: number;
+    ricochet?: number;
+    ricochetRange?: number;
+    critChance?: number;
+    critDamage?: number;
 }
 
 export interface DroneWeapon {
@@ -98,6 +102,7 @@ export interface EnemyDefinition {
     color: string;
     outline: string;
     elite?: boolean;
+    splitsOnDeath?: boolean;
 }
 
 export interface UpgradeChoice {

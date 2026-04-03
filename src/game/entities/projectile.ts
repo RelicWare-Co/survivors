@@ -8,6 +8,11 @@ type ProjectileObj = GameObj & {
     knockback: number;
     hitsLeft: number;
     travelled: number;
+    critChance?: number;
+    critDamage?: number;
+    ricochet?: number;
+    ricochetRange?: number;
+    speed: number;
     registerHit(this: ProjectileObj): void;
     update(this: ProjectileObj): void;
 };
@@ -27,6 +32,10 @@ interface ProjectileOptions {
     hitsLeft?: number;
     knockback?: number;
     shape?: "rect" | "circle";
+    critChance?: number;
+    critDamage?: number;
+    ricochet?: number;
+    ricochetRange?: number;
 }
 
 interface ProjectileOverrides {
@@ -40,6 +49,10 @@ interface ProjectileOverrides {
     hitsLeft?: number;
     knockback?: number;
     shape?: "rect" | "circle";
+    critChance?: number;
+    critDamage?: number;
+    ricochet?: number;
+    ricochetRange?: number;
 }
 
 function resolveColor(k: GameCtx, color: ColorValue) {
@@ -62,6 +75,10 @@ function spawnProjectile(k: GameCtx, run: RunState, options: ProjectileOptions):
         hitsLeft = 1,
         knockback = 0,
         shape = "rect",
+        critChance = 0,
+        critDamage = 1,
+        ricochet = 0,
+        ricochetRange = 0,
     } = options;
 
     const renderComps = shape === "circle"
@@ -98,6 +115,11 @@ function spawnProjectile(k: GameCtx, run: RunState, options: ProjectileOptions):
             knockback,
             hitsLeft,
             travelled: 0,
+            critChance,
+            critDamage,
+            ricochet,
+            ricochetRange,
+            speed,
             update(this: ProjectileObj) {
                 if (run.isGameplayPaused) {
                     return;
@@ -138,6 +160,10 @@ export function spawnPlayerProjectile(
         range: run.weapons.blaster.range,
         hitsLeft: 1 + run.weapons.blaster.pierce,
         knockback: run.weapons.blaster.knockback,
+        critChance: run.weapons.blaster.critChance ?? 0,
+        critDamage: run.weapons.blaster.critDamage ?? 1.5,
+        ricochet: run.weapons.blaster.ricochet ?? 0,
+        ricochetRange: run.weapons.blaster.ricochetRange ?? 0,
         ...overrides,
     };
 
@@ -153,6 +179,10 @@ export function spawnPlayerProjectile(
         outline: blaster.outline,
         hitsLeft: blaster.hitsLeft,
         knockback: blaster.knockback,
+        critChance: blaster.critChance,
+        critDamage: blaster.critDamage,
+        ricochet: blaster.ricochet,
+        ricochetRange: blaster.ricochetRange,
         ignore: ["player", "playerBullet", "xp", "cache"],
         tags: ["projectile", "playerBullet"],
         shape: blaster.shape ?? "rect",

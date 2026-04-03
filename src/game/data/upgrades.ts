@@ -150,6 +150,31 @@ const UPGRADE_DEFS: UpgradeDefinition[] = [
             }
         },
     },
+    {
+        id: "ricochet",
+        title: "Ricochet",
+        description: "Las balas rebotan entre enemigos cercanos.",
+        color: COLORS.drone,
+        weight: 6,
+        maxRank: 3,
+        apply(run, rank) {
+            run.weapons.blaster.ricochet = (run.weapons.blaster.ricochet || 0) + 1;
+            run.weapons.blaster.ricochetRange = 180 + rank * 40;
+            run.weapons.blaster.damage += 2;
+        },
+    },
+    {
+        id: "critical-strike",
+        title: "Critical Strike",
+        description: "Probabilidad de golpe critico con mas dano.",
+        color: COLORS.danger,
+        weight: 7,
+        maxRank: 4,
+        apply(run, rank) {
+            run.weapons.blaster.critChance = Math.min(0.35, (run.weapons.blaster.critChance || 0) + 0.08);
+            run.weapons.blaster.critDamage = 1.5 + rank * 0.25;
+        },
+    },
 ];
 
 const UPGRADE_BY_ID: Record<string, UpgradeDefinition> = Object.fromEntries(

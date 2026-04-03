@@ -1,11 +1,40 @@
-function resolveColor(k, color) {
+import type { GameObj, Vec2 } from "kaplay";
+import type { ColorValue, GameCtx, RunState } from "../types.js";
+
+type BurstFxObj = GameObj & {
+    velocity: Vec2;
+    age: number;
+    update(this: BurstFxObj): void;
+};
+
+type FloatingTextFxObj = GameObj & {
+    age: number;
+    update(this: FloatingTextFxObj): void;
+};
+
+type PulseRingFxObj = GameObj & {
+    age: number;
+    draw(this: PulseRingFxObj): void;
+    update(this: PulseRingFxObj): void;
+};
+
+interface BurstOptions {
+    color?: ColorValue;
+    count?: number;
+    radius?: number;
+    speedMin?: number;
+    speedMax?: number;
+    lifetime?: number;
+}
+
+function resolveColor(k: GameCtx, color: ColorValue) {
     return typeof color === "string" ? k.rgb(color) : color;
 }
 
 export function spawnBurst(
-    k,
-    run,
-    pos,
+    k: GameCtx,
+    run: RunState,
+    pos: Vec2,
     {
         color = "#ffffff",
         count = 8,
@@ -13,7 +42,7 @@ export function spawnBurst(
         speedMin = 80,
         speedMax = 220,
         lifetime = 0.35,
-    } = {},
+    }: BurstOptions = {},
 ) {
     for (let index = 0; index < count; index += 1) {
         const direction = k.Vec2.fromAngle(k.rand(0, 360));
@@ -29,7 +58,7 @@ export function spawnBurst(
             {
                 velocity: direction.scale(speed),
                 age: 0,
-                update() {
+                update(this: BurstFxObj) {
                     if (run.isGameplayPaused) {
                         return;
                     }
@@ -49,11 +78,11 @@ export function spawnBurst(
 }
 
 export function spawnFloatingText(
-    k,
-    run,
-    label,
-    pos,
-    color = "#ffffff",
+    k: GameCtx,
+    run: RunState,
+    label: string,
+    pos: Vec2,
+    color: ColorValue = "#ffffff",
     size = 14,
 ) {
     run.fx.add([
@@ -65,7 +94,7 @@ export function spawnFloatingText(
         k.z(950),
         {
             age: 0,
-            update() {
+            update(this: FloatingTextFxObj) {
                 if (run.isGameplayPaused) {
                     return;
                 }
@@ -83,9 +112,9 @@ export function spawnFloatingText(
 }
 
 export function spawnPulseRing(
-    k,
-    run,
-    pos,
+    k: GameCtx,
+    run: RunState,
+    pos: Vec2,
     { color = "#ffffff", maxRadius = 120, duration = 0.26 } = {},
 ) {
     run.fx.add([
@@ -93,7 +122,7 @@ export function spawnPulseRing(
         k.z(820),
         {
             age: 0,
-            draw() {
+            draw(this: PulseRingFxObj) {
                 const progress = Math.min(1, this.age / duration);
                 const width = 8 - progress * 5;
 
@@ -107,7 +136,7 @@ export function spawnPulseRing(
                     opacity: 1 - progress,
                 });
             },
-            update() {
+            update(this: PulseRingFxObj) {
                 if (run.isGameplayPaused) {
                     return;
                 }

@@ -1,6 +1,6 @@
 # Folder structure
 
-- `src` - source code for your kaplay project
+- `src` - source code for your KAPLAY project in TypeScript
 - `dist` - distribution folder, contains your index.html, built js bundle and static assets
 
 
@@ -10,7 +10,7 @@
 $ bun run dev
 ```
 
-will start a dev server at http://localhost:8000
+will start a dev server at http://localhost:3001
 
 ## Distribution
 
@@ -18,7 +18,7 @@ will start a dev server at http://localhost:8000
 $ bun run build
 ```
 
-will build your js files into `dist/`
+will build your TypeScript files into `dist/`
 
 ```sh
 $ bun run zip

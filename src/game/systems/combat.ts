@@ -1,4 +1,6 @@
-export function createCombatSystem(k, run) {
+import type { GameCtx, RunState } from "../types.js";
+
+export function createCombatSystem(k: GameCtx, run: RunState): void {
     k.onCollide("playerBullet", "enemy", (bullet, enemy) => {
         if (run.finished || run.isGameplayPaused) {
             return;

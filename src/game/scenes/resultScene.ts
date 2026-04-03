@@ -1,9 +1,10 @@
 import { COLORS } from "../config.js";
 import { formatTime } from "../utils/math.js";
 import { loadMeta } from "../utils/storage.js";
+import type { GameCtx, RunSummary } from "../types.js";
 
-export function registerResultScene(k) {
-    k.scene("result", (summary) => {
+export function registerResultScene(k: GameCtx): void {
+    k.scene("result", (summary?: RunSummary) => {
         const meta = loadMeta();
         const victory = Boolean(summary?.victory);
 

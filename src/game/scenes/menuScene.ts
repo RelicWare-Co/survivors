@@ -1,8 +1,9 @@
 import { COLORS, RUN_DURATION } from "../config.js";
 import { formatTime } from "../utils/math.js";
 import { loadMeta } from "../utils/storage.js";
+import type { GameCtx } from "../types.js";
 
-export function registerMenuScene(k) {
+export function registerMenuScene(k: GameCtx): void {
     k.scene("menu", () => {
         const meta = loadMeta();
 

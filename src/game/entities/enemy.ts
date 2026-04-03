@@ -1,33 +1,48 @@
+import type { GameObj, Vec2 } from "kaplay";
 import { COLORS } from "../config.js";
 import { ENEMY_DEFS } from "../data/enemies.js";
+import type { EnemyDefinition, GameCtx, RunState } from "../types.js";
 import { spawnBurst } from "./fx.js";
 import { spawnXpBurst } from "./pickups.js";
 import { spawnEnemyProjectile } from "./projectile.js";
 
-function makeShapeComponents(k, definition) {
+type EnemyObj = GameObj & {
+    damage: number;
+    hitSize: number;
+    pushVelocity: Vec2;
+    flashTimer: number;
+    fireCooldown: number;
+    strafeDir: number;
+    strafeTimer: number;
+    takeHit(this: EnemyObj, damage: number, direction?: Vec2, knockback?: number): boolean;
+};
+
+function makeShapeComponents(k: GameCtx, definition: EnemyDefinition) {
     if (definition.kind === "circle") {
         return [
             k.anchor("center"),
-            k.circle(definition.radius),
+            k.circle(definition.radius!),
             k.area({
-                shape: new k.Circle(k.vec2(0), definition.radius),
+                shape: new k.Circle(k.vec2(0), definition.radius!),
                 collisionIgnore: ["enemy", "enemyBullet", "xp", "cache"],
                 isSensor: true,
             }),
         ];
     }
 
+    const size = definition.size!;
+
     return [
         k.anchor("center"),
         k.rotate(definition.kind === "diamond" ? 45 : 0),
-        k.rect(definition.size, definition.size, {
+        k.rect(size, size, {
             radius: definition.kind === "diamond" ? 6 : 8,
         }),
         k.area({
             shape: new k.Rect(
-                k.vec2(-definition.size / 2, -definition.size / 2),
-                definition.size,
-                definition.size,
+                k.vec2(-size / 2, -size / 2),
+                size,
+                size,
             ),
             collisionIgnore: ["enemy", "enemyBullet", "xp", "cache"],
             isSensor: true,
@@ -35,7 +50,7 @@ function makeShapeComponents(k, definition) {
     ];
 }
 
-export function spawnEnemy(k, run, typeId, pos) {
+export function spawnEnemy(k: GameCtx, run: RunState, typeId: string, pos: Vec2) {
     const definition = ENEMY_DEFS[typeId];
     if (!definition) {
         return null;
@@ -44,8 +59,12 @@ export function spawnEnemy(k, run, typeId, pos) {
     const baseColor = k.rgb(definition.color);
     const flashColor = k.rgb("#ffffff");
     const rotationOffset = definition.kind === "diamond" ? 45 : 0;
+    const preferredRange = definition.preferredRange;
+    const fireRate = definition.fireRate;
+    const bulletSpeed = definition.bulletSpeed;
+    const bulletDamage = definition.bulletDamage;
 
-    const enemy = run.world.add([
+    const enemyComponents: any[] = [
         k.pos(pos),
         ...makeShapeComponents(k, definition),
         k.color(baseColor),
@@ -56,14 +75,14 @@ export function spawnEnemy(k, run, typeId, pos) {
         typeId,
         {
             damage: definition.damage,
-            hitSize: definition.radius ?? definition.size / 2,
+            hitSize: definition.kind === "circle" ? definition.radius! : definition.size! / 2,
             pushVelocity: k.vec2(0, 0),
             flashTimer: 0,
             fireCooldown: k.rand(0.2, 1.1),
             strafeDir: k.chance(0.5) ? -1 : 1,
             strafeTimer: k.rand(0.7, 1.4),
-            takeHit(damage, direction, knockback = 0) {
-                if (this.dead) {
+            takeHit(this: EnemyObj, damage: number, direction?: Vec2, knockback = 0) {
+                if (!this.exists()) {
                     return false;
                 }
 
@@ -88,7 +107,9 @@ export function spawnEnemy(k, run, typeId, pos) {
                 return true;
             },
         },
-    ]);
+    ];
+
+    const enemy = run.world.add(enemyComponents) as EnemyObj;
 
     if (typeId === "gunner" || typeId === "elite") {
         enemy.add([
@@ -120,9 +141,9 @@ export function spawnEnemy(k, run, typeId, pos) {
         let desiredMove = direction;
 
         if (typeId === "gunner" || typeId === "elite") {
-            if (distance > definition.preferredRange + 40) {
+            if (distance > preferredRange! + 40) {
                 desiredMove = direction;
-            } else if (distance < definition.preferredRange - 50) {
+            } else if (distance < preferredRange! - 50) {
                 desiredMove = direction.scale(-0.8);
             } else {
                 desiredMove = k.vec2(-direction.y, direction.x).scale(enemy.strafeDir);
@@ -135,8 +156,8 @@ export function spawnEnemy(k, run, typeId, pos) {
             }
 
             enemy.fireCooldown -= k.dt();
-            if (enemy.fireCooldown <= 0 && distance < definition.preferredRange + 180) {
-                enemy.fireCooldown = 1 / definition.fireRate;
+            if (enemy.fireCooldown <= 0 && distance < preferredRange! + 180) {
+                enemy.fireCooldown = 1 / fireRate!;
 
                 const shotDir = direction;
                 spawnEnemyProjectile(
@@ -145,8 +166,8 @@ export function spawnEnemy(k, run, typeId, pos) {
                     enemy.pos.add(shotDir.scale((definition.size ?? 22) / 2 + 10)),
                     shotDir,
                     {
-                        speed: definition.bulletSpeed,
-                        damage: definition.bulletDamage,
+                        speed: bulletSpeed!,
+                        damage: bulletDamage!,
                         width: typeId === "elite" ? 12 : 10,
                         height: typeId === "elite" ? 12 : 10,
                     },

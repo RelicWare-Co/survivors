@@ -1,7 +1,18 @@
+import type { GameObj } from "kaplay";
 import { COLORS, RUN_DURATION, UI_Z } from "../config.js";
 import { formatTime } from "../utils/math.js";
+import type { ColorValue, GameCtx, RunState } from "../types.js";
 
-export function createUiSystem(k, run) {
+type BannerObj = GameObj & {
+    timer: number;
+    update(this: BannerObj): void;
+};
+
+function resolveColor(k: GameCtx, color: ColorValue) {
+    return typeof color === "string" ? k.rgb(color) : color;
+}
+
+export function createUiSystem(k: GameCtx, run: RunState): void {
     const hud = run.ui.add([
         k.pos(0, 0),
         k.fixed(),
@@ -104,7 +115,7 @@ export function createUiSystem(k, run) {
         k.z(UI_Z + 2),
         {
             timer: 0,
-            update() {
+            update(this: BannerObj) {
                 if (this.timer <= 0) {
                     this.opacity = 0;
                     return;
@@ -114,7 +125,7 @@ export function createUiSystem(k, run) {
                 this.opacity = Math.min(1, this.timer * 2.5);
             },
         },
-    ]);
+    ]) as BannerObj;
 
     hud.add([
         k.pos(0, 0),
@@ -180,9 +191,9 @@ export function createUiSystem(k, run) {
     }
 
     run.refreshHud = refreshHud;
-    run.banner = (label, duration = 1.4, color = COLORS.playerAccent) => {
+    run.banner = (label, duration = 1.4, color: ColorValue = COLORS.playerAccent) => {
         banner.text = label;
-        banner.color = k.rgb(color);
+        banner.color = resolveColor(k, color);
         banner.timer = duration;
         banner.opacity = 1;
     };

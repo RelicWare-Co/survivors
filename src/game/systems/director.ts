@@ -1,19 +1,21 @@
+import type { Vec2 } from "kaplay";
 import { COLORS, RUN_DURATION } from "../config.js";
 import { getSpawnableEnemies } from "../data/enemies.js";
 import { spawnEnemy } from "../entities/enemy.js";
 import { pickWeighted } from "../utils/math.js";
+import type { GameCtx, RunState } from "../types.js";
 
-function getSpawnPos(k, run) {
+function getSpawnPos(k: GameCtx, run: RunState): Vec2 {
     const center = run.player?.exists() ? run.player.pos : k.getCamPos();
     const radius = Math.max(k.width(), k.height()) * 0.75 + k.rand(140, 280);
     return center.add(k.Vec2.fromAngle(k.rand(0, 360)).scale(radius));
 }
 
-function getIntensity(elapsed) {
+function getIntensity(elapsed: number): number {
     return 1 + elapsed * 0.022 + Math.sin(elapsed / 18) * 0.35 + Math.min(3.5, elapsed / 75);
 }
 
-export function createDirector(k, run) {
+export function createDirector(k: GameCtx, run: RunState) {
     return run.world.add([
         {
             update() {
@@ -24,7 +26,7 @@ export function createDirector(k, run) {
                 run.elapsed += k.dt();
 
                 if (run.elapsed >= RUN_DURATION) {
-                    run.finish(true);
+                    run.finish?.(true);
                     return;
                 }
 

@@ -1,3 +1,5 @@
+import type { PlayerStats, WeaponState } from "./types.js";
+
 export const COLORS = {
     background: "#06131d",
     grid: "#0f2434",
@@ -25,7 +27,7 @@ export const COLORS = {
     healthBg: "#3c1220",
     xpBar: "#72efdd",
     xpBg: "#0f3d3a",
-};
+} satisfies Record<string, string>;
 
 export const RUN_DURATION = 300;
 export const CAMERA_LERP = 0.14;
@@ -37,7 +39,7 @@ export const STAGE_CACHES = [
     { x: -720, y: 0 },
     { x: 0, y: 720 },
     { x: 0, y: -720 },
-];
+] satisfies Array<{ x: number; y: number }>;
 
 export const PLAYER_BASE = {
     radius: 18,
@@ -47,7 +49,7 @@ export const PLAYER_BASE = {
     attractStrength: 290,
     invulnDuration: 0.55,
     aimHoldTolerance: 10,
-};
+} satisfies PlayerStats;
 
 export const WEAPON_BASE = {
     blaster: {
@@ -85,8 +87,8 @@ export const WEAPON_BASE = {
         knockback: 180,
         growTime: 0.26,
     },
-};
+} satisfies WeaponState;
 
-export function getXpToNextLevel(level) {
+export function getXpToNextLevel(level: number): number {
     return Math.floor(18 + level * 8 + Math.pow(level, 1.18) * 2);
 }

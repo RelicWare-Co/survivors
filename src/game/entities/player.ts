@@ -1,7 +1,9 @@
+import type { Vec2 } from "kaplay";
 import { COLORS, PLAYER_BASE } from "../config.js";
+import type { GameCtx, PlayerObj, RunState } from "../types.js";
 import { spawnBurst, spawnFloatingText } from "./fx.js";
 
-function getMoveInput(k) {
+function getMoveInput(k: GameCtx): Vec2 {
     const direction = k.vec2(0, 0);
 
     if (k.isKeyDown(["a", "left"])) {
@@ -20,7 +22,7 @@ function getMoveInput(k) {
     return direction.len() > 0 ? direction.unit() : direction;
 }
 
-export function createPlayer(k, run, spawnPos) {
+export function createPlayer(k: GameCtx, run: RunState, spawnPos: Vec2): PlayerObj {
     const bodyColor = k.rgb(COLORS.player);
     const flashColor = k.rgb("#ffffff");
 
@@ -42,7 +44,7 @@ export function createPlayer(k, run, spawnPos) {
         {
             aimDir: k.vec2(1, 0),
             invulnTimer: 0,
-            takeDamage(amount, fromPos) {
+            takeDamage(this: PlayerObj, amount: number, fromPos?: Vec2) {
                 if (run.finished || this.invulnTimer > 0) {
                     return false;
                 }
@@ -75,7 +77,7 @@ export function createPlayer(k, run, spawnPos) {
                 return true;
             },
         },
-    ]);
+    ]) as PlayerObj;
 
     player.add([
         k.pos(22, 0),
@@ -120,7 +122,7 @@ export function createPlayer(k, run, spawnPos) {
     });
 
     player.onDeath(() => {
-        run.finish(false);
+        run.finish?.(false);
     });
 
     return player;

@@ -1,11 +1,32 @@
+import type { GameObj, Vec2 } from "kaplay";
 import { COLORS } from "../config.js";
 import { spawnBurst, spawnPulseRing } from "../entities/fx.js";
 import { spawnPlayerProjectile } from "../entities/projectile.js";
 import { nearestBy, normalizedOr, spreadAngles } from "../utils/math.js";
+import type { GameCtx, RunState } from "../types.js";
 
-function createDrone(k, run, slotIndex) {
+type DroneObj = GameObj & {
+    slotIndex: number;
+    fireCooldown: number;
+    contactHitsUntil: Map<number, number>;
+    update(this: DroneObj): void;
+};
+
+type WeaponControllerObj = GameObj & {
+    fireCooldown: number;
+    pulseCooldown: number;
+    drones: DroneObj[];
+    syncDrones(this: WeaponControllerObj): void;
+    fireMainWeapon(this: WeaponControllerObj): void;
+    emitPulse(this: WeaponControllerObj): void;
+    update(this: WeaponControllerObj): void;
+};
+
+function createDrone(k: GameCtx, run: RunState, slotIndex: number): DroneObj {
+    const player = run.player!;
+
     const drone = run.world.add([
-        k.pos(run.player.pos),
+        k.pos(player.pos),
         k.anchor("center"),
         k.rotate(0),
         k.circle(11),
@@ -21,9 +42,10 @@ function createDrone(k, run, slotIndex) {
         {
             slotIndex,
             fireCooldown: k.rand(0.15, 0.55),
-            contactHitsUntil: new Map(),
-            update() {
-                if (run.finished || run.isGameplayPaused || !run.player?.exists()) {
+            contactHitsUntil: new Map<number, number>(),
+            update(this: DroneObj) {
+                const player = run.player;
+                if (run.finished || run.isGameplayPaused || !player?.exists()) {
                     return;
                 }
 
@@ -31,7 +53,7 @@ function createDrone(k, run, slotIndex) {
                 const orbitAngle =
                     k.time() * run.weapons.drone.orbitSpeed
                     + (360 / total) * this.slotIndex;
-                const desiredPos = run.player.pos.add(
+                const desiredPos = player.pos.add(
                     k.Vec2.fromAngle(orbitAngle).scale(run.weapons.drone.orbitRadius),
                 );
 
@@ -51,7 +73,7 @@ function createDrone(k, run, slotIndex) {
 
                 const shotDir = normalizedOr(
                     target.pos.sub(this.pos),
-                    run.player.aimDir,
+                    player.aimDir,
                 );
 
                 this.angle = shotDir.angle();
@@ -88,10 +110,11 @@ function createDrone(k, run, slotIndex) {
                 }
             },
         },
-    ]);
+    ]) as DroneObj;
 
-    drone.onCollideUpdate("enemy", (enemy) => {
-        if (run.finished || run.isGameplayPaused || enemy.dead) {
+    drone.onCollideUpdate("enemy", (enemy: GameObj) => {
+        const player = run.player;
+        if (run.finished || run.isGameplayPaused || !player?.exists() || enemy.dead) {
             return;
         }
 
@@ -104,7 +127,7 @@ function createDrone(k, run, slotIndex) {
 
         const direction = normalizedOr(
             enemy.pos.sub(drone.pos),
-            run.player.aimDir,
+            player.aimDir,
         );
 
         enemy.takeHit?.(
@@ -126,13 +149,13 @@ function createDrone(k, run, slotIndex) {
     return drone;
 }
 
-export function createWeaponController(k, run) {
+export function createWeaponController(k: GameCtx, run: RunState) {
     const controller = run.world.add([
         {
             fireCooldown: 0,
             pulseCooldown: run.weapons.pulse.cooldown,
             drones: [],
-            syncDrones() {
+            syncDrones(this: WeaponControllerObj) {
                 const desiredCount = run.weapons.drone.unlocked
                     ? run.weapons.drone.count
                     : 0;
@@ -147,11 +170,16 @@ export function createWeaponController(k, run) {
                     drone.slotIndex = index;
                 });
             },
-            fireMainWeapon() {
-                const muzzle = run.player.pos.add(
-                    run.player.aimDir.scale(run.stats.radius + 18),
+            fireMainWeapon(this: WeaponControllerObj) {
+                const player = run.player;
+                if (!player?.exists()) {
+                    return;
+                }
+
+                const muzzle = player.pos.add(
+                    player.aimDir.scale(run.stats.radius + 18),
                 );
-                const baseAngle = run.player.aimDir.angle();
+                const baseAngle = player.aimDir.angle();
                 const angles = spreadAngles(
                     run.weapons.blaster.projectiles,
                     run.weapons.blaster.spread,
@@ -176,12 +204,17 @@ export function createWeaponController(k, run) {
                     lifetime: 0.12,
                 });
             },
-            emitPulse() {
+            emitPulse(this: WeaponControllerObj) {
+                const player = run.player;
+                if (!player?.exists()) {
+                    return;
+                }
+
                 const pulse = run.weapons.pulse;
                 this.pulseCooldown = pulse.cooldown;
                 let hitCount = 0;
 
-                spawnPulseRing(k, run, run.player.pos, {
+                spawnPulseRing(k, run, player.pos, {
                     color: COLORS.pulse,
                     maxRadius: pulse.radius,
                     duration: pulse.growTime,
@@ -192,11 +225,11 @@ export function createWeaponController(k, run) {
                         continue;
                     }
 
-                    const distance = enemy.pos.dist(run.player.pos);
+                    const distance = enemy.pos.dist(player.pos);
                     if (distance <= pulse.radius + (enemy.hitSize ?? 18)) {
                         const direction = normalizedOr(
-                            enemy.pos.sub(run.player.pos),
-                            run.player.aimDir,
+                            enemy.pos.sub(player.pos),
+                            player.aimDir,
                         );
                         const applied = enemy.takeHit?.(
                             pulse.damage,
@@ -220,8 +253,9 @@ export function createWeaponController(k, run) {
 
                 k.shake(hitCount > 0 ? 8 : 4);
             },
-            update() {
-                if (run.finished || run.isGameplayPaused || !run.player?.exists()) {
+            update(this: WeaponControllerObj) {
+                const player = run.player;
+                if (run.finished || run.isGameplayPaused || !player?.exists()) {
                     return;
                 }
 
@@ -245,7 +279,7 @@ export function createWeaponController(k, run) {
                 }
             },
         },
-    ]);
+    ]) as WeaponControllerObj;
 
     run.weaponController = controller;
 }

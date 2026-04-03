@@ -1,6 +1,7 @@
 import { COLORS } from "../config.js";
+import type { RunState, UpgradeChoice, UpgradeDefinition } from "../types.js";
 
-const UPGRADE_DEFS = [
+const UPGRADE_DEFS: UpgradeDefinition[] = [
     {
         id: "twin-barrels",
         title: "Twin Barrels",
@@ -151,18 +152,18 @@ const UPGRADE_DEFS = [
     },
 ];
 
-const UPGRADE_BY_ID = Object.fromEntries(
+const UPGRADE_BY_ID: Record<string, UpgradeDefinition> = Object.fromEntries(
     UPGRADE_DEFS.map((definition) => [definition.id, definition]),
 );
 
-export function getAvailableUpgrades(run) {
+export function getAvailableUpgrades(run: RunState): UpgradeDefinition[] {
     return UPGRADE_DEFS.filter((definition) => {
         const currentRank = run.upgradeRanks[definition.id] ?? 0;
         return currentRank < definition.maxRank;
     });
 }
 
-export function applyUpgrade(run, id) {
+export function applyUpgrade(run: RunState, id: string): UpgradeDefinition | null {
     const definition = UPGRADE_BY_ID[id];
     if (!definition) {
         return null;

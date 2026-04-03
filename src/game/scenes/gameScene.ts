@@ -16,8 +16,9 @@ import { createUiSystem } from "../systems/ui.js";
 import { createWeaponController } from "../systems/weaponController.js";
 import { cloneWeapons } from "../utils/math.js";
 import { saveRunSummary } from "../utils/storage.js";
+import type { GameCtx, RunState, RunSummary } from "../types.js";
 
-function drawBackdrop(k) {
+function drawBackdrop(k: GameCtx) {
     const cam = k.getCamPos();
     const halfWidth = k.width() / 2;
     const halfHeight = k.height() / 2;
@@ -57,7 +58,7 @@ function drawBackdrop(k) {
     });
 }
 
-export function registerGameScene(k) {
+export function registerGameScene(k: GameCtx): void {
     k.scene("game", () => {
         k.setCursor("none");
         k.setBackground(k.rgb(COLORS.background));
@@ -86,13 +87,13 @@ export function registerGameScene(k) {
             weaponController: null,
             refreshHud: null,
             banner: null,
-        };
+        } as unknown as RunState;
 
         run.world = k.add([k.pos(0, 0)]);
         run.fx = run.world.add([k.pos(0, 0)]);
         run.ui = k.add([k.pos(0, 0)]);
 
-        run.finish = (victory) => {
+        run.finish = (victory: boolean) => {
             if (run.finished) {
                 return;
             }
@@ -102,7 +103,7 @@ export function registerGameScene(k) {
             run.world.paused = true;
             k.setCursor("default");
 
-            const summary = {
+            const summary: RunSummary = {
                 victory,
                 time: Math.min(run.elapsed, RUN_DURATION),
                 kills: run.kills,

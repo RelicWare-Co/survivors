@@ -1,10 +1,52 @@
+import type { ColorValue, GameCtx, RunState } from "../types.js";
 import { COLORS } from "../config.js";
+import type { GameObj, Vec2 } from "kaplay";
 
-function resolveColor(k, color) {
+type ProjectileObj = GameObj & {
+    dir: Vec2;
+    damage: number;
+    knockback: number;
+    hitsLeft: number;
+    travelled: number;
+    registerHit(this: ProjectileObj): void;
+    update(this: ProjectileObj): void;
+};
+
+interface ProjectileOptions {
+    pos: Vec2;
+    dir: Vec2;
+    speed: number;
+    damage: number;
+    range: number;
+    width: number;
+    height: number;
+    color: ColorValue;
+    outline: ColorValue;
+    tags: string[];
+    ignore?: string[];
+    hitsLeft?: number;
+    knockback?: number;
+    shape?: "rect" | "circle";
+}
+
+interface ProjectileOverrides {
+    speed?: number;
+    damage?: number;
+    range?: number;
+    width?: number;
+    height?: number;
+    color?: ColorValue;
+    outline?: ColorValue;
+    hitsLeft?: number;
+    knockback?: number;
+    shape?: "rect" | "circle";
+}
+
+function resolveColor(k: GameCtx, color: ColorValue) {
     return typeof color === "string" ? k.rgb(color) : color;
 }
 
-function spawnProjectile(k, run, options) {
+function spawnProjectile(k: GameCtx, run: RunState, options: ProjectileOptions): ProjectileObj {
     const {
         pos,
         dir,
@@ -40,7 +82,7 @@ function spawnProjectile(k, run, options) {
                   collisionIgnore: ignore,
                   isSensor: true,
               }),
-          ];
+        ];
 
     return run.world.add([
         k.pos(pos),
@@ -56,7 +98,7 @@ function spawnProjectile(k, run, options) {
             knockback,
             hitsLeft,
             travelled: 0,
-            update() {
+            update(this: ProjectileObj) {
                 if (run.isGameplayPaused) {
                     return;
                 }
@@ -69,17 +111,23 @@ function spawnProjectile(k, run, options) {
                     this.destroy();
                 }
             },
-            registerHit() {
+            registerHit(this: ProjectileObj) {
                 this.hitsLeft -= 1;
                 if (this.hitsLeft <= 0) {
                     this.destroy();
                 }
             },
         },
-    ]);
+    ] as any) as ProjectileObj;
 }
 
-export function spawnPlayerProjectile(k, run, pos, dir, overrides = {}) {
+export function spawnPlayerProjectile(
+    k: GameCtx,
+    run: RunState,
+    pos: Vec2,
+    dir: Vec2,
+    overrides: ProjectileOverrides = {},
+) {
     const blaster = {
         color: COLORS.bullet,
         outline: "#fff1aa",
@@ -111,7 +159,13 @@ export function spawnPlayerProjectile(k, run, pos, dir, overrides = {}) {
     });
 }
 
-export function spawnEnemyProjectile(k, run, pos, dir, overrides = {}) {
+export function spawnEnemyProjectile(
+    k: GameCtx,
+    run: RunState,
+    pos: Vec2,
+    dir: Vec2,
+    overrides: ProjectileOverrides = {},
+) {
     return spawnProjectile(k, run, {
         pos,
         dir,

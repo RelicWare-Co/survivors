@@ -1,7 +1,24 @@
+import type { GameObj, Vec2 } from "kaplay";
 import { COLORS, STAGE_CACHES } from "../config.js";
+import type { GameCtx, RunState } from "../types.js";
 import { spawnBurst, spawnFloatingText, spawnPulseRing } from "./fx.js";
 
-function getGemAppearance(value) {
+type GemObj = GameObj & {
+    value: number;
+    phase: number;
+    absorb(this: GemObj): void;
+    stackValue(this: GemObj, extraValue: number): void;
+    update(this: GemObj): void;
+};
+
+type CacheObj = GameObj & {
+    phase: number;
+    collected: boolean;
+    activateCache(this: CacheObj): void;
+    update(this: CacheObj): void;
+};
+
+function getGemAppearance(value: number) {
     if (value >= 32) {
         return {
             radius: 12,
@@ -31,7 +48,7 @@ function getGemAppearance(value) {
     };
 }
 
-function updateGemAppearance(k, gem) {
+function updateGemAppearance(k: GameCtx, gem: GemObj) {
     const appearance = getGemAppearance(gem.value);
     gem.radius = appearance.radius;
     gem.color = k.rgb(appearance.color);
@@ -39,11 +56,11 @@ function updateGemAppearance(k, gem) {
     gem.area.shape = new k.Circle(k.vec2(0), appearance.radius);
 }
 
-function findMergeTarget(k, pos, maxDistance = 52) {
-    let best = null;
+function findMergeTarget(k: GameCtx, pos: Vec2, maxDistance = 52): GemObj | null {
+    let best: GemObj | null = null;
     let bestDistance = maxDistance;
 
-    for (const gem of k.get("xp")) {
+    for (const gem of k.get("xp") as GemObj[]) {
         if (!gem.exists()) {
             continue;
         }
@@ -58,7 +75,7 @@ function findMergeTarget(k, pos, maxDistance = 52) {
     return best;
 }
 
-function splitXpIntoBundles(totalValue) {
+function splitXpIntoBundles(totalValue: number): number[] {
     if (totalValue <= 16) {
         return [totalValue];
     }
@@ -81,7 +98,12 @@ function splitXpIntoBundles(totalValue) {
     return bundles;
 }
 
-export function spawnXpGem(k, run, pos, value = 1) {
+export function spawnXpGem(
+    k: GameCtx,
+    run: RunState,
+    pos: Vec2,
+    value = 1,
+): GemObj {
     const mergeTarget = findMergeTarget(k, pos);
     if (mergeTarget) {
         mergeTarget.stackValue(value);
@@ -107,12 +129,12 @@ export function spawnXpGem(k, run, pos, value = 1) {
         {
             value,
             phase: k.rand(0, Math.PI * 2),
-            absorb() {
+            absorb(this: GemObj) {
                 if (!this.exists()) {
                     return;
                 }
 
-                run.gainXp(this.value);
+                run.gainXp?.(this.value);
                 spawnBurst(k, run, this.pos, {
                     color: COLORS.xp,
                     count: 6,
@@ -123,11 +145,11 @@ export function spawnXpGem(k, run, pos, value = 1) {
                 });
                 this.destroy();
             },
-            stackValue(extraValue) {
+            stackValue(this: GemObj, extraValue: number) {
                 this.value += extraValue;
                 updateGemAppearance(k, this);
             },
-            update() {
+            update(this: GemObj) {
                 if (run.isGameplayPaused || !run.player?.exists()) {
                     return;
                 }
@@ -144,10 +166,10 @@ export function spawnXpGem(k, run, pos, value = 1) {
                 this.z = Math.floor(this.pos.y) - 2;
             },
         },
-    ]);
+    ]) as GemObj;
 }
 
-export function spawnXpBurst(k, run, pos, totalValue) {
+export function spawnXpBurst(k: GameCtx, run: RunState, pos: Vec2, totalValue: number) {
     for (const chunk of splitXpIntoBundles(totalValue)) {
         spawnXpGem(
             k,
@@ -158,7 +180,7 @@ export function spawnXpBurst(k, run, pos, totalValue) {
     }
 }
 
-export function spawnStageCache(k, run, pos) {
+export function spawnStageCache(k: GameCtx, run: RunState, pos: Vec2): CacheObj {
     return run.world.add([
         k.pos(pos),
         k.anchor("center"),
@@ -176,7 +198,7 @@ export function spawnStageCache(k, run, pos) {
         {
             phase: k.rand(0, Math.PI * 2),
             collected: false,
-            activateCache() {
+            activateCache(this: CacheObj) {
                 if (this.collected) {
                     return;
                 }
@@ -188,7 +210,7 @@ export function spawnStageCache(k, run, pos) {
                     run.player.hp = Math.min(run.player.maxHP, run.player.hp + 20);
                 }
 
-                run.gainXp(22);
+                run.gainXp?.(22);
                 run.banner?.("RESOURCE CACHE", 1.3, COLORS.cacheAccent);
                 spawnPulseRing(k, run, this.pos, {
                     color: COLORS.cacheAccent,
@@ -206,7 +228,7 @@ export function spawnStageCache(k, run, pos) {
                 spawnFloatingText(k, run, "+22 XP", this.pos.add(0, -20), COLORS.cacheAccent);
                 this.destroy();
             },
-            update() {
+            update(this: CacheObj) {
                 if (run.isGameplayPaused) {
                     return;
                 }
@@ -216,10 +238,10 @@ export function spawnStageCache(k, run, pos) {
                 this.z = Math.floor(this.pos.y) - 1;
             },
         },
-    ]);
+    ]) as CacheObj;
 }
 
-export function spawnStageCaches(k, run) {
+export function spawnStageCaches(k: GameCtx, run: RunState) {
     for (const location of STAGE_CACHES) {
         spawnStageCache(k, run, k.vec2(location.x, location.y));
     }

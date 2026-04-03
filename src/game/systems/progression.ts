@@ -1,13 +1,19 @@
+import type { GameObj, Vec2 } from "kaplay";
 import { COLORS, getXpToNextLevel } from "../config.js";
 import { applyUpgrade, getAvailableUpgrades } from "../data/upgrades.js";
 import { pickWeightedUnique } from "../utils/math.js";
+import type { GameCtx, RunState, UpgradeChoice } from "../types.js";
 
 const OVERLAY_BACKDROP_Z = 3100;
 const OVERLAY_TEXT_Z = 3110;
 const OVERLAY_CARD_Z = 3120;
 const OVERLAY_CARD_CONTENT_Z = 3130;
 
-function makeFallbackChoice() {
+type UpgradeCard = GameObj & {
+    choiceIndex: number;
+};
+
+function makeFallbackChoice(): UpgradeChoice {
     return {
         id: "field-repair",
         title: "Field Repair",
@@ -17,15 +23,15 @@ function makeFallbackChoice() {
     };
 }
 
-export function createProgressionSystem(k, run) {
-    let overlay = null;
+export function createProgressionSystem(k: GameCtx, run: RunState) {
+    let overlay: GameObj | null = null;
 
     function destroyOverlay() {
         overlay?.destroy();
         overlay = null;
     }
 
-    function chooseUpgrade(index) {
+    function chooseUpgrade(index: number) {
         if (!run.choiceOpen) {
             return;
         }
@@ -54,7 +60,12 @@ export function createProgressionSystem(k, run) {
         }
     }
 
-    function createCard(parent, choice, index, pos) {
+    function createCard(
+        parent: GameObj,
+        choice: UpgradeChoice,
+        index: number,
+        pos: Vec2,
+    ): UpgradeCard {
         const card = parent.add([
             k.pos(pos),
             k.fixed(),
@@ -68,7 +79,7 @@ export function createProgressionSystem(k, run) {
             {
                 choiceIndex: index,
             },
-        ]);
+        ]) as UpgradeCard;
 
         card.add([
             k.pos(0, -70),
@@ -119,6 +130,8 @@ export function createProgressionSystem(k, run) {
             k.text(`Rank ${(run.upgradeRanks[choice.id] ?? 0) + 1}`, { size: 12 }),
             k.color(k.rgb(COLORS.cacheAccent)),
         ]);
+
+        return card;
     }
 
     function openChoice() {
@@ -174,9 +187,11 @@ export function createProgressionSystem(k, run) {
         const baseX = k.width() / 2;
         const spacing = 250;
 
+        const currentOverlay = overlay;
+
         choices.forEach((choice, index) => {
             createCard(
-                overlay,
+                currentOverlay!,
                 choice,
                 index,
                 k.vec2(baseX + (index - 1) * spacing, baseY),
@@ -209,5 +224,5 @@ export function createProgressionSystem(k, run) {
     k.onKeyPress("1", () => chooseUpgrade(0));
     k.onKeyPress("2", () => chooseUpgrade(1));
     k.onKeyPress("3", () => chooseUpgrade(2));
-    k.onClick("upgrade-card", (card) => chooseUpgrade(card.choiceIndex));
+    k.onClick("upgrade-card", (card) => chooseUpgrade((card as UpgradeCard).choiceIndex));
 }

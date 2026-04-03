@@ -1,6 +1,8 @@
+import type { RunMeta, RunSummary } from "../types.js";
+
 const STORAGE_KEY = "vector-siege-meta-v1";
 
-const DEFAULT_META = {
+const DEFAULT_META: RunMeta = {
     bestTime: 0,
     bestKills: 0,
     bestLevel: 1,
@@ -9,23 +11,25 @@ const DEFAULT_META = {
     victories: 0,
 };
 
-export function loadMeta() {
+export function loadMeta(): RunMeta {
     try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) {
             return { ...DEFAULT_META };
         }
 
+        const parsed = JSON.parse(raw) as Partial<RunMeta>;
+
         return {
             ...DEFAULT_META,
-            ...JSON.parse(raw),
+            ...parsed,
         };
     } catch {
         return { ...DEFAULT_META };
     }
 }
 
-export function saveRunSummary(summary) {
+export function saveRunSummary(summary: RunSummary): RunMeta {
     const current = loadMeta();
     const next = {
         ...current,

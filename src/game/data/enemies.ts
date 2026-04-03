@@ -1,6 +1,7 @@
 import { COLORS } from "../config.js";
+import type { EnemyDefinition } from "../types.js";
 
-export const ENEMY_DEFS = {
+export const ENEMY_DEFS: Record<string, EnemyDefinition> = {
     seeker: {
         id: "seeker",
         kind: "circle",
@@ -68,7 +69,7 @@ export const ENEMY_DEFS = {
     },
 };
 
-export function getSpawnableEnemies(elapsed) {
+export function getSpawnableEnemies(elapsed: number): EnemyDefinition[] {
     return Object.values(ENEMY_DEFS).filter(
         (definition) => !definition.elite && definition.unlockAt <= elapsed,
     );
